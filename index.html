@@ -1,0 +1,441 @@
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>✨ интерактивная открытка к 8 Марта ✨</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(145deg, #ffb6c1 0%, #ffdab9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ---------- ХОЛСТ ДЛЯ КОНФЕТТИ (на заднем плане, но сквозь него видно) ---------- */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;  /* клики проходят сквозь холст к элементам */
+      z-index: 1;
+    }
+
+    /* ---------- ОСНОВНОЙ КОНТЕЙНЕР (СТЕКЛЯННЫЙ ЭФФЕКТ) ---------- */
+    .greeting-card {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 560px);
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(16px) saturate(180%);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      border-radius: 32px;
+      padding: 30px 24px;
+      box-shadow: 0 30px 50px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.3) inset;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      transition: box-shadow 0.3s;
+      color: #2d2d2d;
+    }
+
+    /* Адаптация для совсем маленьких экранов */
+    @media (max-width: 480px) {
+      .greeting-card {
+        padding: 24px 16px;
+        border-radius: 28px;
+      }
+    }
+
+    /* ---------- ЗАГОЛОВОК С ПУЛЬСАЦИЕЙ ---------- */
+    .title {
+      font-size: 2.4rem;
+      text-align: center;
+      margin-bottom: 24px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #6b2e4a;
+      text-shadow: 0 4px 12px rgba(255, 255, 255, 0.6);
+      animation: gentlePulse 2.4s infinite ease-in-out;
+      word-break: break-word;
+    }
+
+    @keyframes gentlePulse {
+      0% { transform: scale(1); text-shadow: 0 4px 12px rgba(255, 255, 255, 0.6); }
+      50% { transform: scale(1.04); text-shadow: 0 6px 18px rgba(255, 140, 200, 0.7); }
+      100% { transform: scale(1); text-shadow: 0 4px 12px rgba(255, 255, 255, 0.6); }
+    }
+
+    /* ---------- ЭЛЕМЕНТЫ ФОРМЫ ---------- */
+    .field {
+      margin-bottom: 20px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 15px 20px;
+      font-size: 1.1rem;
+      border-radius: 60px;
+      border: none;
+      outline: none;
+      background: rgba(255, 250, 240, 0.75);
+      backdrop-filter: blur(4px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(255, 255, 255, 0.6) inset;
+      transition: all 0.2s ease;
+      color: #3e2c2f;
+      font-weight: 500;
+    }
+
+    /* эффекты при наведении / фокусе */
+    input:hover, select:hover {
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 24px rgba(210, 80, 140, 0.25);
+    }
+
+    input:focus, select:focus {
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(255, 200, 220, 0.8), 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%236b2e4a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 18px center;
+      background-size: 18px;
+    }
+
+    /* кнопка — отдельный шик */
+    button {
+      background: linear-gradient(135deg, #ff90b5, #ffb3a6);
+      color: #3e1f2c;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      box-shadow: 0 12px 24px rgba(240, 100, 150, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.25s;
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #ffa5c0, #ffc7b0);
+      transform: translateY(-3px);
+      box-shadow: 0 20px 30px rgba(230, 70, 130, 0.5);
+    }
+
+    button:active {
+      transform: translateY(1px);
+      box-shadow: 0 8px 16px rgba(200, 60, 100, 0.5);
+    }
+
+    /* ---------- БЛОК ВЫВОДА ПОЗДРАВЛЕНИЯ ---------- */
+    .greeting-box {
+      margin-top: 30px;
+      padding: 24px 20px;
+      background: rgba(255, 245, 240, 0.5);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-radius: 40px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+      font-size: 1.4rem;
+      line-height: 1.5;
+      text-align: center;
+      color: #4a2639;
+      font-weight: 600;
+      word-break: break-word;
+      white-space: pre-line;  /* для переноса строк */
+      min-height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    /* анимация плавного появления (будем добавлять через js) */
+    .greeting-box.fade-in {
+      animation: smoothAppear 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+    }
+
+    @keyframes smoothAppear {
+      0% { opacity: 0; transform: translateY(15px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* подсказка для поля ввода */
+    ::placeholder {
+      color: #886a78;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    /* маленькая декоративная подпись */
+    .hint {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: #6e445a;
+      opacity: 0.8;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Холст с конфетти (под контентом, но сквозь стекло видно) -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Центральная открытка -->
+  <main class="greeting-card">
+    <h1 class="title">🌸 С 8 Марта! 🌸</h1>
+
+    <div class="field">
+      <input type="text" id="nameInput" placeholder="Введите имя" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <select id="roleSelect">
+        <option value="мама">🌺 мама</option>
+        <option value="сестра">💐 сестра</option>
+        <option value="подруга">🌸 подруга</option>
+        <option value="коллега">🌷 коллега</option>
+      </select>
+    </div>
+
+    <button id="generateBtn">✨ создать поздравление ✨</button>
+
+    <!-- Область для вывода готового текста -->
+    <div id="greetingOutput" class="greeting-box">
+      💫 здесь появится тёплое пожелание...
+    </div>
+    <div class="hint">нажми на кнопку — получишь комплимент</div>
+  </main>
+
+  <script>
+    (function() {
+      // ---------- МАССИВ КОМПЛИМЕНТОВ (минимум 15) ----------
+      const compliments = [
+        "Ты самая добрая",
+        "Твоя улыбка освещает всё вокруг",
+        "Ты невероятно нежная",
+        "В тебе столько мудрости и тепла",
+        "Ты вдохновляешь каждый день",
+        "Твоя красота ослепительна",
+        "С тобой легко и радостно",
+        "Ты словно лучик солнца",
+        "Ты удивительно чуткая",
+        "Твоя энергия заражает оптимизмом",
+        "Ты прекрасна во всех смыслах",
+        "Твоя забота бесценна",
+        "Ты сияешь изнутри",
+        "С тобой мир становится добрее",
+        "Ты – настоящее чудо",
+        "Твоё сердце полно любви",
+        "Ты неповторимая и стильная",
+        "Твоя искренность подкупает",
+        "Ты как весенний цветок",
+        "С тобой хочется мечтать"
+      ];  // больше 20 вариантов ✨
+
+      // ---------- ЭЛЕМЕНТЫ DOM ----------
+      const nameInput = document.getElementById('nameInput');
+      const roleSelect = document.getElementById('roleSelect');
+      const generateBtn = document.getElementById('generateBtn');
+      const outputDiv = document.getElementById('greetingOutput');
+
+      // ---------- ЛОГИКА ФОРМИРОВАНИЯ ПОЗДРАВЛЕНИЯ ----------
+      function generateGreetingText() {
+        // получаем имя (если пустое или только пробелы → "дорогая")
+        let rawName = nameInput.value.trim();
+        let displayName = rawName === '' ? 'дорогая' : rawName;
+
+        // выбранная роль
+        const role = roleSelect.value;
+
+        // случайный комплимент
+        const randomIndex = Math.floor(Math.random() * compliments.length);
+        const compliment = compliments[randomIndex];
+
+        // финальная строка (с переносом \n\n)
+        const result = `С 8 Марта, ${role} ${displayName}!\n\n${compliment}`;
+        return result;
+      }
+
+      // функция обновления вывода с плавным появлением
+      function updateGreetingWithAnimation() {
+        const newText = generateGreetingText();
+        outputDiv.textContent = newText;
+
+        // перезапускаем анимацию fade-in
+        outputDiv.classList.remove('fade-in');
+        // форсируем reflow, чтобы анимация сработала заново
+        void outputDiv.offsetWidth;
+        outputDiv.classList.add('fade-in');
+      }
+
+      // вешаем обработчик на кнопку
+      generateBtn.addEventListener('click', updateGreetingWithAnimation);
+
+      // можно также сгенерировать приветствие сразу при загрузке (опционально)
+      window.addEventListener('load', () => {
+        // маленькая задержка, чтобы анимация появления контейнера не перебивала
+        setTimeout(() => {
+          updateGreetingWithAnimation();
+        }, 150);
+      });
+
+      // ---------- КОНФЕТТИ (canvas, 50 частиц, разные формы, цвета, размеры) ----------
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let width, height;
+      let particles = [];
+      const PARTICLE_COUNT = 50;
+
+      // палитра ярких цветов
+      const colors = [
+        '#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5',
+        '#2196F3', '#03A9F4', '#00BCD4', '#009688', '#4CAF50',
+        '#8BC34A', '#CDDC39', '#FFEB3B', '#FFC107', '#FF9800',
+        '#FF5722', '#795548', '#9E9E9E', '#607D8B', '#FF69B4',
+        '#FFA07A', '#20B2AA', '#BA55D3', '#FF4500', '#DA70D6'
+      ];
+
+      // вспомогательный random
+      function random(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      // инициализация / пересоздание частиц под размер экрана
+      function initParticles(cw, ch) {
+        particles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          // форма: 0 — круг, 1 — квадрат, 2 — треугольник (два вида: 0/1 для up/down)
+          const shapeType = Math.floor(random(0, 3)); // 0,1,2
+          // для треугольника дополнительный флаг направления (0 = вершина вверх, 1 = вниз)
+          let triangleUp = null;
+          if (shapeType === 2) {
+            triangleUp = Math.random() > 0.5; // true = вершина вверх
+          }
+
+          particles.push({
+            x: random(0, cw),
+            y: random(0, ch),
+            speed: random(1.2, 3.5),
+            size: random(6, 18),        // размер в пикселях
+            color: colors[Math.floor(random(0, colors.length))],
+            shape: shapeType,            // 0 круг, 1 квадрат, 2 треугольник
+            triangleUp: triangleUp,       // для треугольника
+          });
+        }
+      }
+
+      // обновление размера canvas при изменении окна
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width;
+        canvas.height = height;
+        initParticles(width, height);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      // рисование одной частицы
+      function drawParticle(p) {
+        ctx.save();
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+
+        const x = p.x;
+        const y = p.y;
+        const s = p.size;
+
+        switch (p.shape) {
+          case 0: // круг
+            ctx.arc(x, y, s / 2, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          case 1: // квадрат (повёрнутый иногда для интереса — без поворота, просто квадрат)
+            ctx.fillRect(x - s/2, y - s/2, s, s);
+            break;
+          case 2: // треугольник
+            if (p.triangleUp) {
+              // вершина вверх
+              ctx.moveTo(x, y - s/1.4);
+              ctx.lineTo(x - s/1.8, y + s/2.5);
+              ctx.lineTo(x + s/1.8, y + s/2.5);
+            } else {
+              // вершина вниз
+              ctx.moveTo(x, y + s/1.4);
+              ctx.lineTo(x - s/1.8, y - s/2.5);
+              ctx.lineTo(x + s/1.8, y - s/2.5);
+            }
+            ctx.closePath();
+            ctx.fill();
+            break;
+          default: // на всякий случай круг
+            ctx.arc(x, y, s / 2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // анимация: обновление позиций и отрисовка
+      function animateConfetti() {
+        if (!ctx) return;
+
+        // очищаем холст (полностью прозрачный фон, чтобы видеть градиент body)
+        ctx.clearRect(0, 0, width, height);
+
+        // двигаем и рисуем каждую частицу
+        for (let p of particles) {
+          // вертикальное падение
+          p.y += p.speed;
+
+          // если улетела за нижний край — возвращаем наверх со случайным смещением
+          if (p.y > height + p.size) {
+            p.y = -p.size;
+            p.x = random(0, width);
+            // немного меняем цвет/размер для живости (опционально)
+            p.color = colors[Math.floor(random(0, colors.length))];
+          }
+
+          drawParticle(p);
+        }
+
+        requestAnimationFrame(animateConfetti);
+      }
+
+      // запускаем всю механику после загрузки страницы
+      window.addEventListener('load', () => {
+        resizeCanvas();        // установит размер и создаст частицы
+        animateConfetti();     // старт анимации
+      });
+
+      // дополнительно: если имя не введено, placeholder подсказывает
+      // обработчик нажатия enter в поле (для удобства)
+      nameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          generateBtn.click();
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
+```
